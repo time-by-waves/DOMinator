@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>DOMinator Control Panel</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header>
+      <img src="../icons/icon-32.png" alt="DOMinator" class="logo">
+      <h1>DOMinator</h1>
+    </header>
+
+    <main>
+      <div class="toggle-section">
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-extension">
+          <span class="slider"></span>
+        </label>
+        <span class="toggle-label">Enable DOMinator</span>
+      </div>
+
+      <div class="shortcuts-section">
+        <h2>Keyboard Shortcuts</h2>
+        <dl>
+          <dt><kbd>Ctrl+Shift+D</kbd></dt>
+          <dd>Toggle DOMinator</dd>
+
+          <dt><kbd>Ctrl+↑</kbd></dt>
+          <dd>Select parent element</dd>
+
+          <dt><kbd>Ctrl+↓</kbd></dt>
+          <dd>Select child element</dd>
+
+          <dt><kbd>Ctrl+Shift+C</kbd></dt>
+          <dd>Toggle CSS</dd>
+
+          <dt><kbd>Esc</kbd></dt>
+          <dd>Clear selection</dd>
+        </dl>
+      </div>
+
+      <div class="settings-section">
+        <h2>Settings</h2>
+        <div class="setting-item">
+          <label for="border-color">Selection border color:</label>
+          <input type="color" id="border-color" value="#4A90E2">
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <a href="https://github.com/time-by-waves/DOMinator" target="_blank">Help & Documentation</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

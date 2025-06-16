@@ -1,0 +1,103 @@
+{
+  "manifest_version": 3,
+  "name": "DOMinator",
+  "version": "0.1.0",
+  "description": "Visual DOM manipulation toolkit - modify any webpage element without coding knowledge",
+  "author": "Time by Waves",
+  "homepage_url": "https://github.com/time-by-waves/DOMinator",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background/background.js"
+    ],
+    "type": "module"
+  },
+  "action": {
+    "default_title": "DOMinator - Click to toggle",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/modules/utils.js",
+        "content/modules/storage.js",
+        "content/modules/selector.js",
+        "content/modules/manipulator.js",
+        "content/modules/ui-manager.js",
+        "content/main.js"
+      ],
+      "css": [
+        "styles/injected.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "toggle-dominator": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+D",
+        "mac": "Command+Shift+D"
+      },
+      "description": "Toggle DOMinator on/off"
+    },
+    "select-parent": {
+      "suggested_key": {
+        "default": "Ctrl+Up",
+        "mac": "Command+Up"
+      },
+      "description": "Select parent element"
+    },
+    "select-child": {
+      "suggested_key": {
+        "default": "Ctrl+Down",
+        "mac": "Command+Down"
+      },
+      "description": "Select first child element"
+    },
+    "toggle-css": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+C",
+        "mac": "Command+Shift+C"
+      },
+      "description": "Toggle CSS for selected element"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "styles/injected.css",
+        "icons/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dominator@timebyWaves.com",
+      "strict_min_version": "109.0"
+    }
+  }
+}

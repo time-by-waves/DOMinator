@@ -1,0 +1,31 @@
+/**
+ * DOMinator Injected Styles
+ * Minimal styles injected into web pages
+ */
+
+/* Ensure our UI elements are always on top */
+#dominator-selection-box,
+#dominator-breadcrumbs,
+#dominator-toolbar {
+  all: initial;
+  font-family: system-ui, -apple-system, sans-serif !important;
+}
+
+/* Selection box animations */
+#dominator-selection-box {
+  pointer-events: none !important;
+  transition: all 0.1s ease-out !important;
+}
+
+/* Active state for the page */
+body.dominator-active {
+  cursor: crosshair !important;
+}
+
+/* Prevent selection of our UI elements */
+#dominator-selection-box *,
+#dominator-breadcrumbs *,
+#dominator-toolbar * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}

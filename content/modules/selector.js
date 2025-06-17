@@ -118,13 +118,18 @@ window.DominatorSelector = (() => {
   function handleClick(event) {
     if (!enabled) return;
 
+    // Prevent default link behavior and form submissions
     event.preventDefault();
     event.stopPropagation();
+    event.stopImmediatePropagation();
 
     const element = event.target;
     if (element === selectionBox || element === breadcrumbs) return;
 
     selectElement(element);
+
+    // Return false to ensure link navigation is prevented
+    return false;
   }
 
   // Select an element

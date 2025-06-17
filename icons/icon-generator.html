@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>DOMinator Icon Generator</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #4A90E2;
+    }
+
+    .icon-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 20px;
+      margin: 30px 0;
+    }
+
+    .icon-box {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .icon-box h3 {
+      margin: 10px 0 5px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .icon-box p {
+      margin: 0;
+      font-size: 12px;
+      color: #999;
+    }
+
+    canvas {
+      border: 1px solid #eee;
+      margin: 10px 0;
+    }
+
+    button {
+      background: #4A90E2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #357ABD;
+    }
+
+    .instructions {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 30px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    code {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>DOMinator Icon Generator</h1>
+  <p>Generate PNG icons for the DOMinator Firefox extension in all required sizes.</p>
+
+  <div class="icon-container">
+    <div class="icon-box">
+      <canvas id="icon-16" width="16" height="16"></canvas>
+      <h3>icon-16.png</h3>
+      <p>Toolbar icon</p>
+      <button onclick="downloadIcon(16)">Download 16x16</button>
+    </div>
+
+    <div class="icon-box">
+      <canvas id="icon-32" width="32" height="32"></canvas>
+      <h3>icon-32.png</h3>
+      <p>Toolbar icon @2x</p>
+      <button onclick="downloadIcon(32)">Download 32x32</button>
+    </div>
+
+    <div class="icon-box">
+      <canvas id="icon-48" width="48" height="48"></canvas>
+      <h3>icon-48.png</h3>
+      <p>Extension listing</p>
+      <button onclick="downloadIcon(48)">Download 48x48</button>
+    </div>
+
+    <div class="icon-box">
+      <canvas id="icon-128" width="128" height="128"></canvas>
+      <h3>icon-128.png</h3>
+      <p>Store listing</p>
+      <button onclick="downloadIcon(128)">Download 128x128</button>
+    </div>
+  </div>
+
+  <div class="icon-container">
+    <div class="icon-box">
+      <canvas id="icon-16-active" width="16" height="16"></canvas>
+      <h3>icon-16-active.png</h3>
+      <p>Active state</p>
+      <button onclick="downloadIcon(16, true)">Download 16x16 Active</button>
+    </div>
+
+    <div class="icon-box">
+      <canvas id="icon-32-active" width="32" height="32"></canvas>
+      <h3>icon-32-active.png</h3>
+      <p>Active state @2x</p>
+      <button onclick="downloadIcon(32, true)">Download 32x32 Active</button>
+    </div>
+  </div>
+
+  <div class="instructions">
+    <h2>Instructions</h2>
+    <ol>
+      <li>Click each download button to save the PNG files</li>
+      <li>Create an <code>icons/</code> directory in your extension folder</li>
+      <li>Save all downloaded icons to the <code>icons/</code> directory</li>
+      <li>The extension is now ready to use with proper icons!</li>
+    </ol>
+  </div>
+
+  <script>
+    // SVG icon definition for normal state
+    const svgIcon = `<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <!-- Background circle -->
+      <circle cx="64" cy="64" r="60" fill="#4A90E2"/>
+
+      <!-- DOM tree representation -->
+      <g transform="translate(64, 32)">
+        <!-- Root node -->
+        <rect x="-20" y="-10" width="40" height="20" rx="4" fill="white"/>
+
+        <!-- Connecting lines -->
+        <line x1="0" y1="10" x2="-28" y2="30" stroke="white" stroke-width="3"/>
+        <line x1="0" y1="10" x2="0" y2="30" stroke="white" stroke-width="3"/>
+        <line x1="0" y1="10" x2="28" y2="30" stroke="white" stroke-width="3"/>
+
+        <!-- Child nodes -->
+        <rect x="-42" y="30" width="28" height="16" rx="3" fill="white"/>
+        <rect x="-14" y="30" width="28" height="16" rx="3" fill="white"/>
+        <rect x="14" y="30" width="28" height="16" rx="3" fill="#7ED321"/>
+
+        <!-- Selection indicator (dashed border) -->
+        <rect x="12" y="28" width="32" height="20" rx="3" fill="none" stroke="#FFD700" stroke-width="3" stroke-dasharray="4,2"/>
+
+        <!-- Grandchild nodes -->
+        <line x1="28" y1="46" x2="20" y2="58" stroke="white" stroke-width="2"/>
+        <line x1="28" y1="46" x2="36" y2="58" stroke="white" stroke-width="2"/>
+
+        <rect x="8" y="58" width="24" height="14" rx="2" fill="white" opacity="0.8"/>
+        <rect x="28" y="58" width="24" height="14" rx="2" fill="white" opacity="0.8"/>
+      </g>
+
+      <!-- Cursor/pointer icon -->
+      <g transform="translate(90, 85) rotate(315)">
+        <path d="M0,0 L16,16 L10,16 L6,24 L3,22 L7,14 L0,14 Z" fill="#FFD700" stroke="white" stroke-width="1"/>
+      </g>
+    </svg>`;
+
+    // SVG icon for active state
+    const svgIconActive = `<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <!-- Background circle with glow -->
+      <circle cx="64" cy="64" r="60" fill="#7ED321"/>
+
+      <!-- DOM tree representation -->
+      <g transform="translate(64, 32)">
+        <!-- Root node -->
+        <rect x="-20" y="-10" width="40" height="20" rx="4" fill="white"/>
+
+        <!-- Connecting lines -->
+        <line x1="0" y1="10" x2="-28" y2="30" stroke="white" stroke-width="3"/>
+        <line x1="0" y1="10" x2="0" y2="30" stroke="white" stroke-width="3"/>
+        <line x1="0" y1="10" x2="28" y2="30" stroke="white" stroke-width="3"/>
+
+        <!-- Child nodes -->
+        <rect x="-42" y="30" width="28" height="16" rx="3" fill="white"/>
+        <rect x="-14" y="30" width="28" height="16" rx="3" fill="white"/>
+        <rect x="14" y="30" width="28" height="16" rx="3" fill="#FFD700"/>
+
+        <!-- Selection indicator (solid border) -->
+        <rect x="12" y="28" width="32" height="20" rx="3" fill="none" stroke="#FF6B6B" stroke-width="3"/>
+
+        <!-- Grandchild nodes -->
+        <line x1="28" y1="46" x2="20" y2="58" stroke="white" stroke-width="2"/>
+        <line x1="28" y1="46" x2="36" y2="58" stroke="white" stroke-width="2"/>
+
+        <rect x="8" y="58" width="24" height="14" rx="2" fill="white" opacity="0.9"/>
+        <rect x="28" y="58" width="24" height="14" rx="2" fill="white" opacity="0.9"/>
+      </g>
+
+      <!-- Active cursor/pointer icon -->
+      <g transform="translate(90, 85) rotate(315)">
+        <path d="M0,0 L16,16 L10,16 L6,24 L3,22 L7,14 L0,14 Z" fill="#FF6B6B" stroke="white" stroke-width="2"/>
+      </g>
+    </svg>`;
+
+    // Function to render SVG to canvas
+    function renderIcon(size, isActive = false) {
+      const canvas = document.getElementById(`icon-${size}${isActive ? '-active' : ''}`);
+      const ctx = canvas.getContext('2d');
+
+      // Clear canvas
+      ctx.clearRect(0, 0, size, size);
+
+      // Create image from SVG
+      const img = new Image();
+      const svg = new Blob([isActive ? svgIconActive : svgIcon], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(svg);
+
+      img.onload = function () {
+        // Enable smooth scaling
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Draw scaled image
+        ctx.drawImage(img, 0, 0, size, size);
+
+        // Clean up
+        URL.revokeObjectURL(url);
+      };
+
+      img.src = url;
+    }
+
+    // Function to download icon
+    function downloadIcon(size, isActive = false) {
+      const canvas = document.getElementById(`icon-${size}${isActive ? '-active' : ''}`);
+      const link = document.createElement('a');
+      link.download = `icon-${size}${isActive ? '-active' : ''}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Render all icons on page load
+    window.onload = function () {
+      [16, 32, 48, 128].forEach(size => {
+        renderIcon(size, false);
+      });
+      [16, 32].forEach(size => {
+        renderIcon(size, true);
+      });
+    };
+  </script>
+</body>
+
+</html>

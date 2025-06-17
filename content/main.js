@@ -44,6 +44,17 @@
       DOMinator.modules.uiManager.showToolbar(event.detail.element);
     });
 
+    // Listen for selection cleared
+    document.addEventListener('dominator:selectionCleared', () => {
+      DOMinator.selectedElement = null;
+      DOMinator.modules.uiManager.hideToolbar();
+    });
+
+    // Listen for disable request
+    document.addEventListener('dominator:disable', () => {
+      disable();
+    });
+
     // Listen for manipulation commands
     document.addEventListener('dominator:manipulate', (event) => {
       const { action, params } = event.detail;
@@ -83,13 +94,19 @@
         request.enabled ? enable() : disable();
         break;
       case 'select-parent':
-        DOMinator.modules.selector.selectParent();
+        if (DOMinator.enabled && DOMinator.selectedElement) {
+          DOMinator.modules.selector.selectParent();
+        }
         break;
       case 'select-child':
-        DOMinator.modules.selector.selectChild();
+        if (DOMinator.enabled && DOMinator.selectedElement) {
+          DOMinator.modules.selector.selectChild();
+        }
         break;
       case 'toggle-css':
-        DOMinator.modules.manipulator.toggleCSS(DOMinator.selectedElement);
+        if (DOMinator.enabled && DOMinator.selectedElement) {
+          DOMinator.modules.manipulator.toggleCSS(DOMinator.selectedElement);
+        }
         break;
     }
   });

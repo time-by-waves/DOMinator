@@ -2,36 +2,13 @@
   "manifest_version": 3,
   "name": "DOMinator",
   "version": "1.0.0",
-  "description": "Advanced DOM manipulation tool for modifying any webpage on the fly",
+  "description": "Simple toggle to enable/disable DOMinator (basic mode)",
   "permissions": [
-    "activeTab",
     "storage"
   ],
   "background": {
     "service_worker": "background/background.js"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "content/modules/utils.js",
-        "content/modules/storage.js",
-        "content/modules/selector.js",
-        "content/modules/manipulator.js",
-        "content/modules/class-stripper.js",
-        "content/modules/domination-mode.js",
-        "content/modules/ui-manager.js",
-        "content/modules/core.js",
-        "content/main.js"
-      ],
-      "css": [
-        "styles/injected.css"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
@@ -46,13 +23,5 @@
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
-  },
-  "commands": {
-    "toggle-dominator": {
-      "suggested_key": {
-        "default": "Ctrl+Shift+D"
-      },
-      "description": "Toggle DOMinator on/off"
-    }
   }
 }

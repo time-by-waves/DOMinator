@@ -4,6 +4,7 @@ version: 1.0
 date: 2025-06-17
 model: Claude Opus 4
 tokens: ~1800
+max_output_tokens: 2048       # raised to Opus-4’s practical ceiling
 tags:
   - firefox
   - extension
@@ -11,8 +12,11 @@ tags:
   - browser
   - web-development
   - user-interface
-  - detailed-instructions
-  - phased-development
+prompt_chunks:
+  - name: "Phases 1–2"
+    sections: ["Phase 1", "Phase 2"]
+  - name: "Phases 3–5"
+    sections: ["Phase 3", "Phase 4", "Phase 5"]
 ---
 
 # Advanced Firefox Extension Developer Brief: DOM Manipulation Toolkit
@@ -21,28 +25,46 @@ You are tasked with creating a Firefox browser extension that gives users powerf
 
 ## Development Approach
 
-Implement this extension in four distinct phases, allowing for iterative improvement and user feedback:
+Implement this extension in five distinct phases, allowing for iterative improvement and user feedback:
 
 ### Phase 1: Core Selection and Basic Manipulation
+
 - Element selection system with color-coded borders
 - Basic style toggling and manipulation
 - Simple resizing and repositioning
 - Initial user interface with minimal controls
 
-### Phase 2: Enhanced Manipulation and User Experience
-- Expanded visual controls for element modification
-- "Focus Mode" implementation
+### Phase 2: Layout Control and Element Duplication
+
+- Develop "Focus Mode" to:
+  - Center the selected element in the viewport
+  - Prevent clipping and maintain aspect ratio
+  - Optionally dim or hide surrounding elements
+- Add predefined layouts for common scenarios (e.g., video watching, article reading)
+- Allow cloning of elements with all children and:
+  - Automatically position clones on top via z-index management
+  - Provide visual indicators for cloned elements
+  - Support arranging multiple clones in grid or custom layouts
 - Element duplication with z-index management
 - Action history with undo/redo functionality
 - Onboarding tutorial for new users
 
-### Phase 3: Advanced Features and Optimizations
+### Phase 3: Enhanced Controls and UX
+
+- Expanded visual controls for all manipulation features
+- Floating toolbar refinement
+- Advanced keyboard shortcuts
+- Performance optimizations for smooth interactions
+
+### Phase 4: Advanced Features and Optimizations
+
 - Event listener management and visualization
 - Smart selection assistance
 - Website-specific configuration presets
 - Performance monitoring and optimization
 
-### Phase 4: Power User Tools and Ecosystem
+### Phase 5: Power User Tools and Ecosystem
+
 - Developer mode with advanced options
 - Code viewing/editing for event listeners
 - Export/import of user profiles and settings
@@ -130,28 +152,38 @@ Implement this extension in four distinct phases, allowing for iterative improve
 ## Deliverables for Each Phase
 
 ### Phase 1 Deliverables
+
 1. Basic extension framework with element selection system
 2. Simple manipulation controls
 3. Initial user interface
 4. Documentation of core functionality
 
 ### Phase 2 Deliverables
-1. Enhanced visual controls
-2. Focus mode implementation
-3. Element duplication system
-4. Action history feature
-5. Onboarding tutorial
-6. Updated documentation
+
+1. Focus mode implementation
+2. Element duplication system
+3. Action history feature
+4. Onboarding tutorial
+5. Updated documentation
 
 ### Phase 3 Deliverables
+
+1. Enhanced visual controls
+2. Refined floating toolbar
+3. Complete keyboard shortcut system
+4. Performance optimization report
+
+### Phase 4 Deliverables
+
 1. Event listener management system
 2. Smart selection assistance
 3. Configuration presets
-4. Performance `monitoring
-5. Comprehensive testing results`
+4. Performance monitoring
+5. Comprehensive testing results
 6. Advanced user documentation
 
-### Phase 4 Deliverables
+### Phase 5 Deliverables
+
 1. Developer mode with advanced options
 2. Code editing capabilities
 3. Profile export/import system

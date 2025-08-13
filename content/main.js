@@ -8,128 +8,172 @@
   if (window.__dominatorInitialized) return;
   window.__dominatorInitialized = true;
 
-  // Extension state
-  const DOMinator = {
-    enabled: false,
-    modules: {},
-    selectedElement: null,
-    preferences: {}
-  };
+  // Global DOMinator instance
+  class DOMinator {
+    constructor() {
+      this.isActive = false;
+      this.selector = null;
+      this.manipulator = null;
+      this.uiManager = null;
+      this.classStripper = null;
+      this.dominationMode = null;
+    }
 
-  // Initialize modules
-  async function initializeModules() {
-    try {
-      // Load preferences
-      DOMinator.preferences = await DOMinator.modules.storage.getPreferences();
+    async init() {
+      // Check if already initialized
+      if (this.isActive) return;
 
-      // Initialize each module
-      DOMinator.modules.selector.init(DOMinator);
-      DOMinator.modules.manipulator.init(DOMinator);
-      DOMinator.modules.uiManager.init(DOMinator);
+      console.log('Initializing DOMinator...');
 
-      // Set up event listeners
-      setupEventListeners();
+      try {
+        // Check if required modules are available
+        if (!window.ElementSelector) {
+          console.error('ElementSelector not found');
+          return;
+        }
+        if (!window.ElementManipulator) {
+          console.error('ElementManipulator not found');
+          return;
+        }
+        if (!window.UIManager) {
+          console.error('UIManager not found');
+          return;
+        }
+        if (!window.ClassStripper) {
+          console.error('ClassStripper not found');
+          return;
+        }
+        if (!window.DominationMode) {
+          console.error('DominationMode not found');
+          return;
+        }
 
-      console.log('DOMinator modules initialized');
-    } catch (error) {
-      console.error('DOMinator initialization error:', error);
+        // Initialize modules
+        this.selector = new window.ElementSelector();
+        this.manipulator = new window.ElementManipulator();
+        this.classStripper = new window.ClassStripper();
+        this.dominationMode = new window.DominationMode();
+        this.uiManager = new window.UIManager(
+          this.selector,
+          this.manipulator,
+          this.classStripper,
+          this.dominationMode
+        );
+
+        // Start modules
+        this.selector.init();
+        this.uiManager.init();
+
+        this.isActive = true;
+
+        // Load settings
+        await this.loadSettings();
+
+        console.log('DOMinator activated!');
+      } catch (error) {
+        console.error('Failed to initialize DOMinator:', error);
+      }
+    }
+
+    destroy() {
+      if (!this.isActive) return;
+
+      console.log('Destroying DOMinator...');
+
+      // Cleanup modules
+      if (this.selector) {
+        this.selector.destroy();
+        this.selector = null;
+      }
+
+      if (this.uiManager) {
+        this.uiManager.destroy();
+        this.uiManager = null;
+      }
+
+      // Restore all modifications
+      if (this.manipulator) {
+        this.manipulator.restoreAll();
+        this.manipulator = null;
+      }
+
+      if (this.classStripper) {
+        this.classStripper.restoreAll();
+        this.classStripper = null;
+      }
+
+      if (this.dominationMode) {
+        this.dominationMode.restore();
+        this.dominationMode = null;
+      }
+
+      this.isActive = false;
+
+      console.log('DOMinator deactivated!');
+    }
+
+    toggle() {
+      if (this.isActive) {
+        this.destroy();
+      } else {
+        this.init();
+      }
+    }
+
+    async loadSettings() {
+      try {
+        const settings = await window.DOMStorage.getSettings();
+        // Apply settings to modules
+        console.log('Settings loaded:', settings);
+      } catch (error) {
+        console.error('Failed to load settings:', error);
+      }
     }
   }
 
-  // Set up event listeners
-  function setupEventListeners() {
-    // Listen for selection changes
-    document.addEventListener('dominator:elementSelected', (event) => {
-      DOMinator.selectedElement = event.detail.element;
-      DOMinator.modules.uiManager.showToolbar(event.detail.element);
-    });
+  // Create global instance
+  window.dominator = new DOMinator();
 
-    // Listen for selection cleared
-    document.addEventListener('dominator:selectionCleared', () => {
-      DOMinator.selectedElement = null;
-      DOMinator.modules.uiManager.hideToolbar();
-    });
+  // Message listener from background script
+  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    console.log('Content script received message:', request);
 
-    // Listen for disable request
-    document.addEventListener('dominator:disable', () => {
-      disable();
-    });
-
-    // Listen for manipulation commands
-    document.addEventListener('dominator:manipulate', (event) => {
-      const { action, params } = event.detail;
-      DOMinator.modules.manipulator[action](DOMinator.selectedElement, params);
-    });
-  }
-
-  // Enable extension
-  function enable() {
-    DOMinator.enabled = true;
-    document.body.classList.add('dominator-active');
-    DOMinator.modules.selector.enable();
-    console.log('DOMinator enabled');
-  }
-
-  // Disable extension
-  function disable() {
-    DOMinator.enabled = false;
-    document.body.classList.remove('dominator-active');
-    DOMinator.modules.selector.disable();
-    DOMinator.modules.uiManager.hideAll();
-    console.log('DOMinator disabled');
-  }
-
-  // Clean up on page unload
-  function cleanup() {
-    disable();
-    // Remove all event listeners
-    document.removeEventListener('dominator:elementSelected', () => { });
-    document.removeEventListener('dominator:manipulate', () => { });
-  }
-
-  // Message handler from background script
-  browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
     switch (request.action) {
       case 'toggle':
-        request.enabled ? enable() : disable();
+        window.dominator.toggle();
+        sendResponse({
+          success: true,
+          active: window.dominator.isActive
+        });
         break;
-      case 'select-parent':
-        if (DOMinator.enabled && DOMinator.selectedElement) {
-          DOMinator.modules.selector.selectParent();
-        }
+      case 'getState':
+        sendResponse({
+          active: window.dominator.isActive
+        });
         break;
-      case 'select-child':
-        if (DOMinator.enabled && DOMinator.selectedElement) {
-          DOMinator.modules.selector.selectChild();
-        }
-        break;
-      case 'toggle-css':
-        if (DOMinator.enabled && DOMinator.selectedElement) {
-          DOMinator.modules.manipulator.toggleCSS(DOMinator.selectedElement);
-        }
-        break;
+      default:
+        console.log('Unknown action:', request.action);
+        sendResponse({ success: false, error: 'Unknown action' });
     }
-  });
 
-  // Make modules available globally for this context
-  DOMinator.modules = {
-    utils: window.DominatorUtils,
-    storage: window.DominatorStorage,
-    selector: window.DominatorSelector,
-    manipulator: window.DominatorManipulator,
-    uiManager: window.DominatorUIManager
-  };
+    return true; // Keep message channel open for async response
+  });
 
   // Initialize when DOM is ready
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeModules);
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('DOM loaded, DOMinator ready to initialize');
+    });
   } else {
-    initializeModules();
+    console.log('DOM already loaded, DOMinator ready to initialize');
   }
 
   // Clean up on page unload
-  window.addEventListener('beforeunload', cleanup);
+  window.addEventListener('beforeunload', () => {
+    if (window.dominator) {
+      window.dominator.destroy();
+    }
+  });
 
-  // Expose DOMinator for debugging
-  window.DOMinator = DOMinator;
+  console.log('DOMinator content script loaded');
 })();

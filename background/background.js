@@ -10,10 +10,10 @@ let extensionState = {
 };
 
 // Initialize extension
-browser.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(() => {
   console.log('DOMinator installed/updated');
   // Set default preferences
-  browser.storage.local.set({
+  chrome.storage.local.set({
     enabled: false,
     borderColor: '#4A90E2',
     borderWidth: 2,
@@ -27,95 +27,104 @@ browser.runtime.onInstalled.addListener(() => {
 });
 
 // Handle browser action (toolbar icon) clicks
-browser.action.onClicked.addListener(async (tab) => {
-  extensionState.enabled = !extensionState.enabled;
-  extensionState.activeTabId = tab.id;
+chrome.action.onClicked.addListener(async (tab) => {
+  console.log('Extension icon clicked');
 
-  // Update icon to reflect state
-  updateIcon(extensionState.enabled);
-
-  // Notify content script
   try {
-    await browser.tabs.sendMessage(tab.id, {
-      action: 'toggle',
-      enabled: extensionState.enabled
+    // Try to send message to content script
+    await chrome.tabs.sendMessage(tab.id, {
+      action: 'toggle'
     });
   } catch (error) {
+    console.log('Content script not loaded, injecting scripts...');
     // Content script not loaded yet, inject it
     await injectContentScripts(tab.id);
-    await browser.tabs.sendMessage(tab.id, {
-      action: 'toggle',
-      enabled: extensionState.enabled
-    });
+
+    // Wait a bit for scripts to initialize
+    setTimeout(async () => {
+      try {
+        await chrome.tabs.sendMessage(tab.id, {
+          action: 'toggle'
+        });
+      } catch (e) {
+        console.error('Failed to communicate with content script:', e);
+      }
+    }, 100);
   }
 });
 
 // Handle keyboard shortcuts
-browser.commands.onCommand.addListener(async (command) => {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+chrome.commands.onCommand.addListener(async (command) => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
   switch (command) {
     case 'toggle-dominator':
-      browser.action.onClicked.dispatch(tab);
+      // Simulate extension icon click
+      chrome.action.onClicked.dispatch(tab);
       break;
     case 'select-parent':
     case 'select-child':
     case 'toggle-css':
-      browser.tabs.sendMessage(tab.id, { action: command });
+      chrome.tabs.sendMessage(tab.id, { action: command });
       break;
   }
 });
 
 // Message handler
-browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  console.log('Background received message:', request);
+
   switch (request.action) {
     case 'getState':
       sendResponse({ enabled: extensionState.enabled });
       break;
     case 'savePreference':
-      browser.storage.local.set({ [request.key]: request.value });
+      chrome.storage.local.set({ [request.key]: request.value });
       break;
     case 'getPreferences':
-      browser.storage.local.get().then(sendResponse);
+      chrome.storage.local.get().then(sendResponse);
       return true; // Will respond asynchronously
+    case 'toggleViaPopup':
+      // Handle toggle request from popup when content script isn't ready
+      if (request.tabId) {
+        chrome.action.onClicked.dispatch({ id: request.tabId });
+      }
+      sendResponse({ enabled: extensionState.enabled });
+      break;
   }
 });
 
-// Helper functions
-function updateIcon(enabled) {
-  const path = enabled ? {
-    16: 'icons/icon-16-active.png',
-    32: 'icons/icon-32-active.png'
-  } : {
-    16: 'icons/icon-16.png',
-    32: 'icons/icon-32.png'
-  };
-
-  browser.action.setIcon({ path });
-  browser.action.setTitle({
-    title: `DOMinator - ${enabled ? 'Active' : 'Click to activate'}`
-  });
-}
-
+// Helper function to inject content scripts
 async function injectContentScripts(tabId) {
   const scripts = [
     'content/modules/utils.js',
     'content/modules/storage.js',
     'content/modules/selector.js',
     'content/modules/manipulator.js',
+    'content/modules/class-stripper.js',
+    'content/modules/domination-mode.js',
     'content/modules/ui-manager.js',
+    'content/modules/core.js',
     'content/main.js'
   ];
 
-  for (const script of scripts) {
-    await browser.scripting.executeScript({
+  try {
+    // Inject CSS first
+    await chrome.scripting.insertCSS({
       target: { tabId },
-      files: [script]
+      files: ['styles/injected.css']
     });
-  }
 
-  await browser.scripting.insertCSS({
-    target: { tabId },
-    files: ['styles/injected.css']
-  });
+    // Then inject scripts in order
+    for (const script of scripts) {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: [script]
+      });
+    }
+
+    console.log('Content scripts injected successfully');
+  } catch (error) {
+    console.error('Failed to inject content scripts:', error);
+  }
 }

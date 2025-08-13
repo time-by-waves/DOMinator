@@ -29,3 +29,16 @@ body.dominator-active {
   user-select: none !important;
   -webkit-user-select: none !important;
 }
+
+/* Prevent selection of DOMinator UI elements */
+.dominator-ui {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ensure DOMinator elements don't interfere with page layout */
+.dominator-hover-border,
+.dominator-selection-border,
+.dominator-breadcrumb {
+  pointer-events: none;
+}

@@ -3,428 +3,445 @@
  * Creates and manages the floating toolbar and control widgets
  */
 
-window.DominatorUIManager = (() => {
-  let dominator;
-  let toolbar = null;
-  let shadowRoot = null;
+// UI Manager module for DOMinator
 
-  // Initialize the UI manager
-  function init(dominatorInstance) {
-    dominator = dominatorInstance;
-    createToolbar();
+class UIManager {
+  constructor(selector, manipulator, classStripper, dominationMode) {
+    this.selector = selector;
+    this.manipulator = manipulator;
+    this.classStripper = classStripper;
+    this.dominationMode = dominationMode;
+    this.toolbar = null;
+    this.shadowRoot = null;
+    this.dragHandle = null;
+    this.currentElement = null;
   }
 
-  // Create the floating toolbar
-  function createToolbar() {
-    // Create toolbar container with shadow DOM
-    toolbar = DominatorUtils.createElement('div', {
-      id: 'dominator-toolbar',
-      style: {
-        position: 'fixed',
-        zIndex: '2147483647',
-        display: 'none'
-      }
-    });
+  init() {
+    this.createToolbar();
+    this.attachEventListeners();
+  }
 
-    // Attach shadow DOM for style isolation
-    shadowRoot = toolbar.attachShadow({ mode: 'open' });
+  destroy() {
+    if (this.toolbar) {
+      this.toolbar.remove();
+      this.toolbar = null;
+      this.shadowRoot = null;
+    }
+  }
 
-    // Add styles to shadow DOM
-    const styles = `
+  createToolbar() {
+    // Create toolbar container
+    this.toolbar = document.createElement('div');
+    this.toolbar.className = 'dominator-ui dominator-toolbar';
+
+    // Create shadow root for style isolation
+    this.shadowRoot = this.toolbar.attachShadow({ mode: 'open' });
+
+    // Add styles
+    const style = document.createElement('style');
+    style.textContent = `
       :host {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 999999;
         font-family: system-ui, -apple-system, sans-serif;
-        font-size: 12px;
       }
 
       .toolbar {
-        background: rgba(30, 30, 30, 0.95);
+        background: rgba(0, 0, 0, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: 8px;
-        padding: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        display: flex;
-        gap: 8px;
-        align-items: center;
+        padding: 15px;
+        color: white;
+        font-size: 12px;
+        min-width: 300px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        display: none;
+      }
+
+      .toolbar.active {
+        display: block;
+      }
+
+      .section {
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .section:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+
+      .section-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #3A86FF;
       }
 
       .control-group {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 0 4px;
-        border-right: 1px solid rgba(255, 255, 255, 0.1);
-      }
-
-      .control-group:last-child {
-        border-right: none;
-      }
-
-      button {
-        background: rgba(255, 255, 255, 0.1);
-        border: none;
-        color: white;
-        padding: 4px 8px;
-        border-radius: 4px;
-        cursor: pointer;
-        transition: background 0.2s;
-      }
-
-      button:hover {
-        background: rgba(255, 255, 255, 0.2);
-      }
-
-      button.active {
-        background: #4A90E2;
+        margin-bottom: 10px;
       }
 
       label {
-        color: rgba(255, 255, 255, 0.7);
-        margin-right: 4px;
+        display: block;
+        margin-bottom: 5px;
+        color: #ccc;
       }
 
       input[type="range"] {
-        width: 80px;
-        height: 4px;
-        -webkit-appearance: none;
-        appearance: none;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 2px;
-        outline: none;
+        width: 100%;
+        margin-bottom: 5px;
       }
 
-      input[type="range"]::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 12px;
-        height: 12px;
-        background: #4A90E2;
-        border-radius: 50%;
-        cursor: pointer;
+      input[type="number"] {
+        width: 60px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 4px;
+        border-radius: 4px;
       }
 
-      input[type="range"]::-moz-range-thumb {
-        width: 12px;
-        height: 12px;
-        background: #4A90E2;
-        border-radius: 50%;
+      button {
+        background: #3A86FF;
+        color: white;
         border: none;
-        cursor: pointer;
-      }
-
-      input[type="color"] {
-        width: 24px;
-        height: 24px;
-        border: none;
+        padding: 6px 12px;
         border-radius: 4px;
         cursor: pointer;
+        margin-right: 5px;
+        margin-bottom: 5px;
+        font-size: 12px;
       }
 
-      .value-display {
-        color: #4A90E2;
-        font-family: monospace;
-        min-width: 40px;
-        text-align: right;
+      button:hover {
+        background: #5B9FFF;
+      }
+
+      button.danger {
+        background: #FF006E;
+      }
+
+      button.danger:hover {
+        background: #FF3388;
+      }
+
+      .drag-handle {
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 2px;
+        cursor: move;
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: transparent;
+        border: none;
+        color: #999;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 0;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+      }
+
+      .close-btn:hover {
+        color: white;
       }
     `;
 
-    const styleSheet = document.createElement('style');
-    styleSheet.textContent = styles;
-    shadowRoot.appendChild(styleSheet);
+    // Create toolbar HTML
+    const toolbarContent = document.createElement('div');
+    toolbarContent.className = 'toolbar';
+    toolbarContent.innerHTML = `
+      <div class="drag-handle"></div>
+      <button class="close-btn">×</button>
 
-    // Create toolbar content
-    const toolbarContent = DominatorUtils.createElement('div', {
-      class: 'toolbar'
+      <div class="section">
+        <div class="section-title">Transform</div>
+        <div class="control-group">
+          <label>Scale: <span id="scale-value">1</span></label>
+          <input type="range" id="scale-slider" min="0.1" max="3" step="0.1" value="1">
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Position</div>
+        <div class="control-group">
+          <label>X: <input type="number" id="pos-x" value="0"> px</label>
+          <label>Y: <input type="number" id="pos-y" value="0"> px</label>
+          <button id="drag-btn">Enable Drag</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Size</div>
+        <div class="control-group">
+          <label>Width: <input type="number" id="size-width"> px</label>
+          <label>Height: <input type="number" id="size-height"> px</label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Styles</div>
+        <div class="control-group">
+          <button id="hide-btn">Hide/Show</button>
+          <button id="opacity-btn">Opacity 50%</button>
+          <button id="border-btn">Add Border</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Destruction</div>
+        <div class="control-group">
+          <button id="strip-btn" class="danger">Strip Classes</button>
+          <button id="strip-tree-btn" class="danger">Strip Tree</button>
+          <button id="strip-page-btn" class="danger">Strip Page</button>
+          <button id="dominate-btn" class="danger">DOMINATE</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Actions</div>
+        <div class="control-group">
+          <button id="restore-btn">Restore Element</button>
+          <button id="restore-all-btn">Restore All</button>
+        </div>
+      </div>
+    `;
+
+    this.shadowRoot.appendChild(style);
+    this.shadowRoot.appendChild(toolbarContent);
+    document.body.appendChild(this.toolbar);
+
+    // Store reference to toolbar content
+    this.toolbarContent = toolbarContent;
+  }
+
+  attachEventListeners() {
+    // Listen for element selection
+    this.selector.on('elementSelected', ({ element }) => {
+      this.showToolbar(element);
     });
 
-    // CSS Toggle button
-    const cssGroup = createControlGroup([
-      createButton('CSS', 'toggle-css', 'Toggle element CSS')
-    ]);
-
-    // Size controls
-    const sizeGroup = createControlGroup([
-      createLabel('Size:'),
-      createRangeSlider('width', 50, 500, 'Width'),
-      createRangeSlider('height', 50, 500, 'Height')
-    ]);
-
-    // Opacity control
-    const opacityGroup = createControlGroup([
-      createLabel('Opacity:'),
-      createRangeSlider('opacity', 0, 100, 'Opacity', 100)
-    ]);
-
-    // Color controls
-    const colorGroup = createControlGroup([
-      createLabel('Colors:'),
-      createColorPicker('bg-color', 'Background color'),
-      createColorPicker('text-color', 'Text color')
-    ]);
-
-    // Reset button
-    const resetGroup = createControlGroup([
-      createButton('Reset', 'reset', 'Reset all changes')
-    ]);
-
-    // Add all groups to toolbar
-    toolbarContent.appendChild(cssGroup);
-    toolbarContent.appendChild(sizeGroup);
-    toolbarContent.appendChild(opacityGroup);
-    toolbarContent.appendChild(colorGroup);
-    toolbarContent.appendChild(resetGroup);
-
-    shadowRoot.appendChild(toolbarContent);
-  }
-
-  // Create control group
-  function createControlGroup(controls) {
-    const group = DominatorUtils.createElement('div', {
-      class: 'control-group'
+    this.selector.on('elementDeselected', () => {
+      this.hideToolbar();
     });
 
-    controls.forEach(control => group.appendChild(control));
-    return group;
-  }
+    // Toolbar controls
+    const controls = {
+      'scale-slider': (e) => this.handleScale(e.target.value),
+      'pos-x': (e) => this.handlePosition('x', e.target.value),
+      'pos-y': (e) => this.handlePosition('y', e.target.value),
+      'drag-btn': () => this.toggleDrag(),
+      'size-width': (e) => this.handleSize('width', e.target.value),
+      'size-height': (e) => this.handleSize('height', e.target.value),
+      'hide-btn': () => this.toggleVisibility(),
+      'opacity-btn': () => this.toggleOpacity(),
+      'border-btn': () => this.toggleBorder(),
+      'strip-btn': () => this.stripElement(),
+      'strip-tree-btn': () => this.stripTree(),
+      'strip-page-btn': () => this.stripPage(),
+      'dominate-btn': () => this.dominate(),
+      'restore-btn': () => this.restoreElement(),
+      'restore-all-btn': () => this.restoreAll(),
+      'close-btn': () => this.hideToolbar()
+    };
 
-  // Create button
-  function createButton(text, action, title) {
-    const button = DominatorUtils.createElement('button', {
-      'data-action': action,
-      title: title
-    }, [text]);
-
-    button.addEventListener('click', handleButtonClick);
-    return button;
-  }
-
-  // Create label
-  function createLabel(text) {
-    return DominatorUtils.createElement('label', {}, [text]);
-  }
-
-  // Create range slider
-  function createRangeSlider(property, min, max, title, defaultValue) {
-    const container = DominatorUtils.createElement('div', {
-      style: { display: 'flex', alignItems: 'center', gap: '4px' }
+    Object.entries(controls).forEach(([id, handler]) => {
+      const element = this.shadowRoot.getElementById(id) ||
+        this.shadowRoot.querySelector(`.${id}`);
+      if (element) {
+        element.addEventListener(id.includes('slider') || id.includes('size') || id.includes('pos') ? 'input' : 'click', handler);
+      }
     });
 
-    const slider = DominatorUtils.createElement('input', {
-      type: 'range',
-      min: min,
-      max: max,
-      value: defaultValue || min,
-      'data-property': property,
-      title: title
+    // Drag handle for toolbar
+    this.setupToolbarDrag();
+  }
+
+  setupToolbarDrag() {
+    const dragHandle = this.shadowRoot.querySelector('.drag-handle');
+    let isDragging = false;
+    let startX, startY;
+    let initialTop, initialRight;
+
+    dragHandle.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+
+      const rect = this.toolbar.getBoundingClientRect();
+      initialTop = rect.top;
+      initialRight = window.innerWidth - rect.right;
+
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
     });
 
-    const valueDisplay = DominatorUtils.createElement('span', {
-      class: 'value-display'
-    }, [defaultValue ? `${defaultValue}` : `${min}`]);
+    const handleMouseMove = (e) => {
+      if (!isDragging) return;
 
-    slider.addEventListener('input', (e) => {
-      handleSliderChange(e, valueDisplay);
-    });
+      const deltaX = e.clientX - startX;
+      const deltaY = e.clientY - startY;
 
-    container.appendChild(slider);
-    container.appendChild(valueDisplay);
+      this.toolbar.style.top = `${initialTop + deltaY}px`;
+      this.toolbar.style.right = `${initialRight - deltaX}px`;
+    };
 
-    return container;
+    const handleMouseUp = () => {
+      isDragging = false;
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
   }
 
-  // Create color picker
-  function createColorPicker(property, title) {
-    const picker = DominatorUtils.createElement('input', {
-      type: 'color',
-      'data-property': property,
-      title: title
-    });
+  showToolbar(element) {
+    this.currentElement = element;
+    this.toolbarContent.classList.add('active');
 
-    picker.addEventListener('change', handleColorChange);
-    return picker;
+    // Update controls with current values
+    this.updateControlValues(element);
   }
 
-  // Handle button clicks
-  function handleButtonClick(event) {
-    const action = event.target.dataset.action;
-    const element = dominator.selectedElement;
-
-    if (!element) return;
-
-    switch (action) {
-      case 'toggle-css':
-        dominator.modules.manipulator.toggleCSS(element);
-        event.target.classList.toggle('active');
-        break;
-      case 'reset':
-        dominator.modules.manipulator.reset(element);
-        resetControls();
-        break;
-    }
+  hideToolbar() {
+    this.toolbarContent.classList.remove('active');
+    this.currentElement = null;
   }
 
-  // Handle slider changes
-  function handleSliderChange(event, valueDisplay) {
-    const property = event.target.dataset.property;
-    const value = event.target.value;
-    const element = dominator.selectedElement;
-
-    if (!element) return;
-
-    // Update value display
-    if (valueDisplay) {
-      valueDisplay.textContent = property === 'opacity' ? `${value}%` : `${value}px`;
-    }
-
-    // Apply changes
-    switch (property) {
-      case 'width':
-        dominator.modules.manipulator.resize(element, { width: value });
-        break;
-      case 'height':
-        dominator.modules.manipulator.resize(element, { height: value });
-        break;
-      case 'opacity':
-        dominator.modules.manipulator.setOpacity(element, value / 100);
-        break;
-    }
-  }
-
-  // Handle color changes
-  function handleColorChange(event) {
-    const property = event.target.dataset.property;
-    const value = event.target.value;
-    const element = dominator.selectedElement;
-
-    if (!element) return;
-
-    switch (property) {
-      case 'bg-color':
-        dominator.modules.manipulator.setBackgroundColor(element, value);
-        break;
-      case 'text-color':
-        dominator.modules.manipulator.setTextColor(element, value);
-        break;
-    }
-  }
-
-  // Show toolbar for selected element
-  function showToolbar(element) {
-    if (!toolbar || !element) return;
-
-    // Add toolbar to page if not already
-    if (!document.body.contains(toolbar)) {
-      document.body.appendChild(toolbar);
-    }
-
-    // Update controls with current element values
-    updateControls(element);
-
-    // Position toolbar
-    positionToolbar(element);
-
-    // Show toolbar
-    toolbar.style.display = 'block';
-  }
-
-  // Position toolbar near element
-  function positionToolbar(element) {
-    const rect = element.getBoundingClientRect();
-    const toolbarHeight = 60; // Approximate height
-    const margin = 10;
-
-    // Calculate position
-    let top = rect.top - toolbarHeight - margin;
-    let left = rect.left;
-
-    // Adjust if toolbar would be off-screen
-    if (top < margin) {
-      top = rect.bottom + margin;
-    }
-
-    if (left + 400 > window.innerWidth) { // Approximate toolbar width
-      left = window.innerWidth - 400 - margin;
-    }
-
-    toolbar.style.top = `${top}px`;
-    toolbar.style.left = `${left}px`;
-  }
-
-  // Update controls with element's current values
-  function updateControls(element) {
+  updateControlValues(element) {
     const computed = window.getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
+    const transform = this.manipulator.getCurrentTransform(element);
 
-    // Update sliders
-    const widthSlider = shadowRoot.querySelector('[data-property="width"]');
-    const heightSlider = shadowRoot.querySelector('[data-property="height"]');
-    const opacitySlider = shadowRoot.querySelector('[data-property="opacity"]');
+    // Update scale
+    this.shadowRoot.getElementById('scale-slider').value = transform.scale;
+    this.shadowRoot.getElementById('scale-value').textContent = transform.scale;
 
-    if (widthSlider) {
-      widthSlider.value = Math.round(rect.width);
-      widthSlider.nextElementSibling.textContent = `${Math.round(rect.width)}px`;
-    }
+    // Update position
+    this.shadowRoot.getElementById('pos-x').value = parseInt(computed.left) || 0;
+    this.shadowRoot.getElementById('pos-y').value = parseInt(computed.top) || 0;
 
-    if (heightSlider) {
-      heightSlider.value = Math.round(rect.height);
-      heightSlider.nextElementSibling.textContent = `${Math.round(rect.height)}px`;
-    }
+    // Update size
+    this.shadowRoot.getElementById('size-width').value = parseInt(computed.width) || '';
+    this.shadowRoot.getElementById('size-height').value = parseInt(computed.height) || '';
+  }
 
-    if (opacitySlider) {
-      const opacity = parseFloat(computed.opacity) * 100;
-      opacitySlider.value = opacity;
-      opacitySlider.nextElementSibling.textContent = `${Math.round(opacity)}%`;
-    }
+  // Control handlers
+  handleScale(value) {
+    if (!this.currentElement) return;
+    this.manipulator.setScale(this.currentElement, parseFloat(value));
+    this.shadowRoot.getElementById('scale-value').textContent = value;
+  }
 
-    // Update color pickers
-    const bgPicker = shadowRoot.querySelector('[data-property="bg-color"]');
-    const textPicker = shadowRoot.querySelector('[data-property="text-color"]');
+  handlePosition(axis, value) {
+    if (!this.currentElement) return;
 
-    if (bgPicker) {
-      bgPicker.value = rgbToHex(computed.backgroundColor);
-    }
+    const currentX = parseInt(this.shadowRoot.getElementById('pos-x').value) || 0;
+    const currentY = parseInt(this.shadowRoot.getElementById('pos-y').value) || 0;
 
-    if (textPicker) {
-      textPicker.value = rgbToHex(computed.color);
+    const left = axis === 'x' ? parseInt(value) : currentX;
+    const top = axis === 'y' ? parseInt(value) : currentY;
+
+    this.manipulator.setPosition(this.currentElement, left, top);
+  }
+
+  handleSize(dimension, value) {
+    if (!this.currentElement || !value) return;
+
+    const width = dimension === 'width' ? parseInt(value) : null;
+    const height = dimension === 'height' ? parseInt(value) : null;
+
+    this.manipulator.setSize(this.currentElement, width, height);
+  }
+
+  toggleDrag() {
+    if (!this.currentElement) return;
+
+    const button = this.shadowRoot.getElementById('drag-btn');
+
+    if (this.dragHandle) {
+      this.dragHandle.destroy();
+      this.dragHandle = null;
+      this.currentElement.style.cursor = '';
+      button.textContent = 'Enable Drag';
+    } else {
+      this.currentElement.style.cursor = 'move';
+      this.dragHandle = this.manipulator.enableDrag(
+        this.currentElement,
+        (pos) => {
+          this.shadowRoot.getElementById('pos-x').value = pos.left;
+          this.shadowRoot.getElementById('pos-y').value = pos.top;
+        }
+      );
+
+      this.currentElement.addEventListener('mousedown', this.dragHandle.start);
+      button.textContent = 'Disable Drag';
     }
   }
 
-  // Reset all controls
-  function resetControls() {
-    const cssButton = shadowRoot.querySelector('[data-action="toggle-css"]');
-    if (cssButton) {
-      cssButton.classList.remove('active');
+  toggleVisibility() {
+    if (!this.currentElement) return;
+    this.manipulator.toggleStyle(this.currentElement, 'display', 'none');
+  }
+
+  toggleOpacity() {
+    if (!this.currentElement) return;
+    this.manipulator.toggleStyle(this.currentElement, 'opacity', '0.5');
+  }
+
+  toggleBorder() {
+    if (!this.currentElement) return;
+    this.manipulator.toggleStyle(this.currentElement, 'border', '3px solid red');
+  }
+
+  stripElement() {
+    if (!this.currentElement) return;
+    this.classStripper.stripElement(this.currentElement);
+  }
+
+  stripTree() {
+    if (!this.currentElement) return;
+    this.classStripper.stripTree(this.currentElement);
+  }
+
+  stripPage() {
+    if (confirm('This will strip ALL classes from the entire page. Continue?')) {
+      this.classStripper.stripPage();
     }
   }
 
-  // Hide toolbar
-  function hideToolbar() {
-    if (toolbar) {
-      toolbar.style.display = 'none';
+  dominate() {
+    if (confirm('TOTAL DOMINATION will destroy the page structure. Continue?')) {
+      this.dominationMode.totalDomination(this.classStripper);
     }
   }
 
-  // Hide all UI elements
-  function hideAll() {
-    hideToolbar();
+  restoreElement() {
+    if (!this.currentElement) return;
+    this.manipulator.restore(this.currentElement);
+    this.classStripper.restoreElement(this.currentElement);
+    this.updateControlValues(this.currentElement);
   }
 
-  // Convert RGB to Hex
-  function rgbToHex(rgb) {
-    if (rgb.startsWith('#')) return rgb;
-
-    const result = rgb.match(/\d+/g);
-    if (!result || result.length < 3) return '#000000';
-
-    const r = parseInt(result[0]).toString(16).padStart(2, '0');
-    const g = parseInt(result[1]).toString(16).padStart(2, '0');
-    const b = parseInt(result[2]).toString(16).padStart(2, '0');
-
-    return `#${r}${g}${b}`;
+  restoreAll() {
+    this.manipulator.restoreAll();
+    this.classStripper.restoreAll();
+    this.dominationMode.restore();
   }
+}
 
-  return {
-    init,
-    showToolbar,
-    hideToolbar,
-    hideAll
-  };
-})();
+// Export for use in other modules
+window.UIManager = UIManager;

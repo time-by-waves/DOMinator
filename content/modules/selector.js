@@ -3,214 +3,256 @@
  * Handles element selection, hover effects, and hierarchy navigation
  */
 
-window.DominatorSelector = (() => {
-  let dominator;
-  let enabled = false;
-  let hoveredElement = null;
-  let selectedElement = null;
-  let selectionBox = null;
-  let breadcrumbs = null;
-
-  // Throttled mousemove handler
-  const handleMouseMove = DominatorUtils.throttle((event) => {
-    if (!enabled || event.target === selectionBox) return;
-
-    const element = event.target;
-    if (element !== hoveredElement) {
-      removeHoverEffect();
-      applyHoverEffect(element);
-      hoveredElement = element;
-    }
-  }, 50);
+window.ElementSelector = class {
+  constructor() {
+    this.selectedElement = null;
+    this.hoveredElement = null;
+    this.selectionBorder = null;
+    this.hoverBorder = null;
+    this.breadcrumb = null;
+    this.listeners = new Map();
+    this.isActive = false;
+  }
 
   // Initialize the selector module
-  function init(dominatorInstance) {
-    dominator = dominatorInstance;
-    createSelectionUI();
+  init() {
+    this.createBorders();
+    this.createBreadcrumb();
+    this.attachEventListeners();
+    this.isActive = true;
   }
 
-  // Enable selector
-  function enable() {
-    enabled = true;
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('click', handleClick, true);
-    document.addEventListener('keydown', handleKeyboard);
+  // Destroy the selector module
+  destroy() {
+    this.isActive = false;
+    this.removeEventListeners();
+    this.removeBorders();
+    this.removeBreadcrumb();
+    this.selectedElement = null;
+    this.hoveredElement = null;
   }
 
-  // Disable selector
-  function disable() {
-    enabled = false;
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('click', handleClick, true);
-    document.removeEventListener('keydown', handleKeyboard);
-    removeHoverEffect();
-    removeSelection();
+  // Create border elements for selection and hover effects
+  createBorders() {
+    // Create hover border
+    this.hoverBorder = document.createElement('div');
+    this.hoverBorder.className = 'dominator-hover-border';
+    this.hoverBorder.style.cssText = `
+      position: absolute;
+      pointer-events: none;
+      z-index: 999999;
+      border: 2px dashed ${DOMUtils.generateBorderColor(0)};
+      display: none;
+    `;
+    document.body.appendChild(this.hoverBorder);
+
+    // Create selection border
+    this.selectionBorder = document.createElement('div');
+    this.selectionBorder.className = 'dominator-selection-border';
+    this.selectionBorder.style.cssText = `
+      position: absolute;
+      pointer-events: none;
+      z-index: 999998;
+      border: 3px solid ${DOMUtils.generateBorderColor(1)};
+      display: none;
+    `;
+    document.body.appendChild(this.selectionBorder);
   }
 
-  // Create selection UI elements
-  function createSelectionUI() {
-    // Selection box
-    selectionBox = DominatorUtils.createElement('div', {
-      id: 'dominator-selection-box',
-      style: {
-        position: 'fixed',
-        pointerEvents: 'none',
-        zIndex: '2147483646',
-        border: `${dominator.preferences.borderWidth || 2}px solid ${dominator.preferences.borderColor || '#4A90E2'}`,
-        borderRadius: '2px',
-        transition: 'all 0.1s ease-out'
+  // Remove border elements
+  removeBorders() {
+    if (this.hoverBorder) {
+      this.hoverBorder.remove();
+      this.hoverBorder = null;
+    }
+    if (this.selectionBorder) {
+      this.selectionBorder.remove();
+      this.selectionBorder = null;
+    }
+  }
+
+  // Create breadcrumb element for displaying element path
+  createBreadcrumb() {
+    this.breadcrumb = document.createElement('div');
+    this.breadcrumb.className = 'dominator-breadcrumb';
+    this.breadcrumb.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 10px 15px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 12px;
+      z-index: 999999;
+      max-width: 80%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: none;
+    `;
+    document.body.appendChild(this.breadcrumb);
+  }
+
+  // Remove breadcrumb element
+  removeBreadcrumb() {
+    if (this.breadcrumb) {
+      this.breadcrumb.remove();
+      this.breadcrumb = null;
+    }
+  }
+
+  // Attach event listeners for mouse movement, clicks, and keyboard navigation
+  attachEventListeners() {
+    // Throttled mousemove handler
+    this.handleMouseMove = DOMUtils.throttle((e) => {
+      if (!this.isActive) return;
+
+      const element = document.elementFromPoint(e.clientX, e.clientY);
+      if (element && element !== this.hoveredElement &&
+        !element.classList.contains('dominator-ui')) {
+        this.hoveredElement = element;
+        this.updateHoverBorder(element);
+        this.updateBreadcrumb(element);
       }
-    });
+    }, 50);
 
-    // Breadcrumbs
-    breadcrumbs = DominatorUtils.createElement('div', {
-      id: 'dominator-breadcrumbs',
-      style: {
-        position: 'fixed',
-        top: '10px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        background: 'rgba(0, 0, 0, 0.8)',
-        color: 'white',
-        padding: '8px 16px',
-        borderRadius: '4px',
-        fontSize: '12px',
-        fontFamily: 'monospace',
-        zIndex: '2147483647',
-        display: 'none',
-        maxWidth: '80vw',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap'
+    // Click handler
+    this.handleClick = (e) => {
+      if (!this.isActive) return;
+
+      const element = e.target;
+      if (element.classList.contains('dominator-ui')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      this.selectElement(element);
+    };
+
+    // Keyboard handler
+    this.handleKeyboard = (e) => {
+      if (!this.isActive || !this.selectedElement) return;
+
+      switch (e.key) {
+        case 'Escape':
+          this.deselectElement();
+          break;
+        case 'ArrowUp':
+          if (this.selectedElement.parentElement) {
+            e.preventDefault();
+            this.selectElement(this.selectedElement.parentElement);
+          }
+          break;
+        case 'ArrowDown':
+          if (this.selectedElement.firstElementChild) {
+            e.preventDefault();
+            this.selectElement(this.selectedElement.firstElementChild);
+          }
+          break;
       }
-    });
+    };
+
+    document.addEventListener('mousemove', this.handleMouseMove);
+    document.addEventListener('click', this.handleClick, true);
+    document.addEventListener('keydown', this.handleKeyboard);
   }
 
-  // Apply hover effect
-  function applyHoverEffect(element) {
-    if (!element || !DominatorUtils.isElementVisible(element)) return;
+  // Remove event listeners
+  removeEventListeners() {
+    document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('click', this.handleClick, true);
+    document.removeEventListener('keydown', this.handleKeyboard);
+  }
+
+  // Update hover border position and size
+  updateHoverBorder(element) {
+    if (!this.hoverBorder) return;
 
     const rect = element.getBoundingClientRect();
-
-    if (!document.body.contains(selectionBox)) {
-      document.body.appendChild(selectionBox);
-    }
-
-    Object.assign(selectionBox.style, {
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      display: 'block',
-      borderStyle: 'dashed'
-    });
+    this.hoverBorder.style.top = `${rect.top + window.scrollY}px`;
+    this.hoverBorder.style.left = `${rect.left + window.scrollX}px`;
+    this.hoverBorder.style.width = `${rect.width}px`;
+    this.hoverBorder.style.height = `${rect.height}px`;
+    this.hoverBorder.style.display = 'block';
   }
 
-  // Remove hover effect
-  function removeHoverEffect() {
-    if (selectionBox) {
-      selectionBox.style.display = 'none';
-    }
-    hoveredElement = null;
-  }
+  // Update selection border position and size
+  updateSelectionBorder(element) {
+    if (!this.selectionBorder) return;
 
-  // Handle element click
-  function handleClick(event) {
-    if (!enabled) return;
-
-    // Prevent default link behavior and form submissions
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    const element = event.target;
-    if (element === selectionBox || element === breadcrumbs) return;
-
-    selectElement(element);
-
-    // Return false to ensure link navigation is prevented
-    return false;
-  }
-
-  // Select an element
-  function selectElement(element) {
-    if (!element) return;
-
-    selectedElement = element;
-
-    // Update selection box to solid border
     const rect = element.getBoundingClientRect();
-    Object.assign(selectionBox.style, {
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      borderStyle: 'solid',
-      borderWidth: '3px'
-    });
+    this.selectionBorder.style.top = `${rect.top + window.scrollY}px`;
+    this.selectionBorder.style.left = `${rect.left + window.scrollX}px`;
+    this.selectionBorder.style.width = `${rect.width}px`;
+    this.selectionBorder.style.height = `${rect.height}px`;
+    this.selectionBorder.style.display = 'block';
+  }
 
-    // Update breadcrumbs
-    updateBreadcrumbs(element);
+  // Update breadcrumb text and display
+  updateBreadcrumb(element) {
+    if (!this.breadcrumb) return;
+
+    const path = DOMUtils.getElementPath(element);
+    this.breadcrumb.textContent = path;
+    this.breadcrumb.style.display = 'block';
+  }
+
+  // Select an element and update borders and breadcrumb
+  selectElement(element) {
+    this.selectedElement = element;
+    this.updateSelectionBorder(element);
+    this.updateBreadcrumb(element);
+
+    // Hide hover border when element is selected
+    if (this.hoverBorder) {
+      this.hoverBorder.style.display = 'none';
+    }
 
     // Emit selection event
-    document.dispatchEvent(new CustomEvent('dominator:elementSelected', {
-      detail: { element }
-    }));
+    this.emit('elementSelected', { element });
   }
 
-  // Update breadcrumbs display
-  function updateBreadcrumbs(element) {
-    const path = DominatorUtils.getDOMPath(element);
-    breadcrumbs.textContent = path.join(' > ');
-
-    if (!document.body.contains(breadcrumbs)) {
-      document.body.appendChild(breadcrumbs);
+  // Deselect the currently selected element
+  deselectElement() {
+    this.selectedElement = null;
+    if (this.selectionBorder) {
+      this.selectionBorder.style.display = 'none';
     }
 
-    breadcrumbs.style.display = 'block';
+    // Emit deselection event
+    this.emit('elementDeselected');
   }
 
-  // Remove selection
-  function removeSelection() {
-    selectedElement = null;
-    if (selectionBox) {
-      selectionBox.style.display = 'none';
+  // Event emitter functionality
+  on(event, callback) {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, []);
     }
-    if (breadcrumbs) {
-      breadcrumbs.style.display = 'none';
-    }
+    this.listeners.get(event).push(callback);
   }
 
-  // Handle keyboard navigation
-  function handleKeyboard(event) {
-    if (!enabled || !selectedElement) return;
+  off(event, callback) {
+    if (!this.listeners.has(event)) return;
 
-    switch (event.key) {
-      case 'Escape':
-        removeSelection();
-        break;
+    const callbacks = this.listeners.get(event);
+    const index = callbacks.indexOf(callback);
+    if (index > -1) {
+      callbacks.splice(index, 1);
     }
   }
 
-  // Select parent element
-  function selectParent() {
-    if (!selectedElement || !selectedElement.parentElement) return;
-    selectElement(selectedElement.parentElement);
+  emit(event, data) {
+    if (!this.listeners.has(event)) return;
+
+    this.listeners.get(event).forEach(callback => {
+      callback(data);
+    });
   }
 
-  // Select first child element
-  function selectChild() {
-    if (!selectedElement || !selectedElement.firstElementChild) return;
-    selectElement(selectedElement.firstElementChild);
+  // Get the currently selected element
+  getSelectedElement() {
+    return this.selectedElement;
   }
-
-  return {
-    init,
-    enable,
-    disable,
-    selectElement,
-    selectParent,
-    selectChild,
-    getSelectedElement: () => selectedElement
-  };
-})();
+};

@@ -3,76 +3,120 @@
  * Handles all browser storage operations
  */
 
-window.DominatorStorage = (() => {
+window.DOMStorage = {
+  // Keys for different storage types
+  KEYS: {
+    SETTINGS: 'dominator_settings',
+    MODIFICATIONS: 'dominator_modifications',
+    HISTORY: 'dominator_history'
+  },
 
-  // Get all preferences
-  async function getPreferences() {
+  // Save settings
+  async saveSettings(settings) {
     try {
-      const result = await browser.storage.local.get();
-      return result || {};
+      await chrome.storage.sync.set({
+        [this.KEYS.SETTINGS]: settings
+      });
+      return true;
     } catch (error) {
-      console.error('DOMinator: Error getting preferences:', error);
+      console.error('Failed to save settings:', error);
+      return false;
+    }
+  },
+
+  // Get settings
+  async getSettings() {
+    try {
+      const result = await chrome.storage.sync.get(this.KEYS.SETTINGS);
+      return result[this.KEYS.SETTINGS] || this.getDefaultSettings();
+    } catch (error) {
+      console.error('Failed to get settings:', error);
+      return this.getDefaultSettings();
+    }
+  },
+
+  // Default settings
+  getDefaultSettings() {
+    return {
+      borderColor: '#FF006E',
+      borderWidth: 2,
+      enableHoverEffects: true,
+      enableKeyboardShortcuts: true,
+      autoSaveModifications: false,
+      uiPosition: 'top-right'
+    };
+  },
+
+  // Save element modifications
+  async saveModification(elementPath, modifications) {
+    try {
+      const mods = await this.getModifications();
+      mods[elementPath] = {
+        ...modifications,
+        timestamp: Date.now()
+      };
+      await chrome.storage.local.set({
+        [this.KEYS.MODIFICATIONS]: mods
+      });
+      return true;
+    } catch (error) {
+      console.error('Failed to save modification:', error);
+      return false;
+    }
+  },
+
+  // Get all modifications
+  async getModifications() {
+    try {
+      const result = await chrome.storage.local.get(this.KEYS.MODIFICATIONS);
+      return result[this.KEYS.MODIFICATIONS] || {};
+    } catch (error) {
+      console.error('Failed to get modifications:', error);
       return {};
     }
-  }
+  },
 
-  // Save preference
-  async function savePreference(key, value) {
+  // Clear modifications
+  async clearModifications() {
     try {
-      await browser.storage.local.set({ [key]: value });
+      await chrome.storage.local.remove(this.KEYS.MODIFICATIONS);
+      return true;
     } catch (error) {
-      console.error('DOMinator: Error saving preference:', error);
+      console.error('Failed to clear modifications:', error);
+      return false;
     }
-  }
+  },
 
-  // Get specific preference
-  async function getPreference(key) {
+  // Add to history
+  async addToHistory(action) {
     try {
-      const result = await browser.storage.local.get(key);
-      return result[key];
+      const history = await this.getHistory();
+      history.push({
+        ...action,
+        timestamp: Date.now()
+      });
+      // Keep only last 100 actions
+      if (history.length > 100) {
+        history.shift();
+      }
+      await chrome.storage.local.set({
+        [this.KEYS.HISTORY]: history
+      });
+      return true;
     } catch (error) {
-      console.error('DOMinator: Error getting preference:', error);
-      return null;
+      console.error('Failed to add to history:', error);
+      return false;
     }
-  }
+  },
 
-  // Save element modifications (for future persistence feature)
-  async function saveModifications(url, modifications) {
+  // Get history
+  async getHistory() {
     try {
-      const key = `modifications_${url}`;
-      await browser.storage.local.set({ [key]: modifications });
+      const result = await chrome.storage.local.get(this.KEYS.HISTORY);
+      return result[this.KEYS.HISTORY] || [];
     } catch (error) {
-      console.error('DOMinator: Error saving modifications:', error);
-    }
-  }
-
-  // Get saved modifications for URL
-  async function getModifications(url) {
-    try {
-      const key = `modifications_${url}`;
-      const result = await browser.storage.local.get(key);
-      return result[key] || [];
-    } catch (error) {
-      console.error('DOMinator: Error getting modifications:', error);
+      console.error('Failed to get history:', error);
       return [];
     }
   }
-
-  // Clear all data
-  async function clearAll() {
-    try {
-      await browser.storage.local.clear();
-    } catch (error) {
-      console.error('DOMinator: Error clearing storage:', error);
-    }
-  }
-
-  return {
-    getPreferences,
-    savePreference,
-    getPreference,
-    saveModifications,
-    getModifications,
-    clearAll
-  };
-})();
+};

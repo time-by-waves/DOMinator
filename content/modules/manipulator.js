@@ -3,189 +3,254 @@
  * Handles all DOM modifications and style changes
  */
 
-window.DominatorManipulator = (() => {
-  let dominator;
-  const originalStyles = new WeakMap();
-  const modifications = [];
-
-  // Initialize the manipulator module
-  function init(dominatorInstance) {
-    dominator = dominatorInstance;
+class ElementManipulator {
+  constructor() {
+    this.modifications = new Map();
+    this.originalStyles = new Map();
   }
 
-  // Toggle CSS for element
-  function toggleCSS(element) {
-    if (!element) return;
-
-    if (originalStyles.has(element)) {
-      // Restore original styles
-      const original = originalStyles.get(element);
-      if (original === null) {
-        element.removeAttribute('style');
-      } else {
-        element.setAttribute('style', original);
-      }
-      originalStyles.delete(element);
-
-      // Record modification
-      recordModification('restoreCSS', element);
-    } else {
-      // Save original styles and remove them
-      originalStyles.set(element, element.getAttribute('style'));
-      element.setAttribute('style', '');
-
-      // Record modification
-      recordModification('removeCSS', element);
-    }
-
-    // Emit update event
-    emitUpdateEvent(element);
+  // Apply transform to element
+  applyTransform(element, transform) {
+    this.saveOriginalStyle(element, 'transform');
+    element.style.transform = transform;
+    this.trackModification(element, 'transform', transform);
   }
 
-  // Resize element
-  function resize(element, { width, height }) {
-    if (!element) return;
-
-    // Save original styles if not already saved
-    saveOriginalStyles(element);
-
-    // Apply new size
-    if (width !== undefined) {
-      element.style.width = `${width}px`;
-    }
-    if (height !== undefined) {
-      element.style.height = `${height}px`;
-    }
-
-    // Ensure element is block-level if needed
-    const display = window.getComputedStyle(element).display;
-    if (display === 'inline') {
-      element.style.display = 'inline-block';
-    }
-
-    // Record modification
-    recordModification('resize', element, { width, height });
-    emitUpdateEvent(element);
+  // Update element scale
+  setScale(element, scale) {
+    const currentTransform = this.getCurrentTransform(element);
+    currentTransform.scale = scale;
+    this.applyTransform(element, this.buildTransformString(currentTransform));
   }
 
-  // Move element
-  function move(element, { x, y }) {
-    if (!element) return;
-
-    // Save original styles if not already saved
-    saveOriginalStyles(element);
+  // Update element position
+  setPosition(element, left, top) {
+    this.saveOriginalStyle(element, ['position', 'left', 'top']);
 
     // Ensure element is positioned
-    const position = window.getComputedStyle(element).position;
-    if (position === 'static') {
+    if (window.getComputedStyle(element).position === 'static') {
       element.style.position = 'relative';
     }
 
-    // Apply new position
-    if (x !== undefined) {
-      element.style.left = `${x}px`;
+    element.style.left = `${left}px`;
+    element.style.top = `${top}px`;
+
+    this.trackModification(element, 'position', { left, top });
+  }
+
+  // Update element size
+  setSize(element, width, height) {
+    this.saveOriginalStyle(element, ['width', 'height']);
+
+    if (width !== null) {
+      element.style.width = `${width}px`;
     }
-    if (y !== undefined) {
-      element.style.top = `${y}px`;
+    if (height !== null) {
+      element.style.height = `${height}px`;
     }
 
-    // Record modification
-    recordModification('move', element, { x, y });
-    emitUpdateEvent(element);
+    this.trackModification(element, 'size', { width, height });
   }
 
-  // Change element opacity
-  function setOpacity(element, opacity) {
-    if (!element) return;
+  // Toggle CSS property
+  toggleStyle(element, property, value) {
+    const currentValue = element.style[property];
 
-    saveOriginalStyles(element);
-    element.style.opacity = opacity;
-
-    recordModification('opacity', element, { opacity });
-    emitUpdateEvent(element);
-  }
-
-  // Change element background color
-  function setBackgroundColor(element, color) {
-    if (!element) return;
-
-    saveOriginalStyles(element);
-    element.style.backgroundColor = color;
-
-    recordModification('backgroundColor', element, { color });
-    emitUpdateEvent(element);
-  }
-
-  // Change text color
-  function setTextColor(element, color) {
-    if (!element) return;
-
-    saveOriginalStyles(element);
-    element.style.color = color;
-
-    recordModification('textColor', element, { color });
-    emitUpdateEvent(element);
-  }
-
-  // Reset all modifications
-  function reset(element) {
-    if (!element || !originalStyles.has(element)) return;
-
-    const original = originalStyles.get(element);
-    if (original === null) {
-      element.removeAttribute('style');
+    if (currentValue === value) {
+      // Restore original
+      const original = this.getOriginalStyle(element, property);
+      element.style[property] = original || '';
     } else {
-      element.setAttribute('style', original);
+      this.saveOriginalStyle(element, property);
+      element.style[property] = value;
     }
 
-    originalStyles.delete(element);
-    recordModification('reset', element);
-    emitUpdateEvent(element);
+    this.trackModification(element, property, element.style[property]);
   }
 
-  // Save original styles
-  function saveOriginalStyles(element) {
-    if (!originalStyles.has(element)) {
-      originalStyles.set(element, element.getAttribute('style'));
-    }
-  }
+  // Apply multiple styles
+  applyStyles(element, styles) {
+    const properties = Object.keys(styles);
+    this.saveOriginalStyle(element, properties);
 
-  // Record modification for undo/redo
-  function recordModification(action, element, params = {}) {
-    modifications.push({
-      timestamp: Date.now(),
-      action,
-      element,
-      params
+    Object.entries(styles).forEach(([property, value]) => {
+      element.style[property] = value;
     });
 
-    // Keep only last 50 modifications
-    if (modifications.length > 50) {
-      modifications.shift();
+    this.trackModification(element, 'styles', styles);
+  }
+
+  // Drag functionality
+  enableDrag(element, onMove, onEnd) {
+    let isDragging = false;
+    let startX, startY;
+    let initialLeft, initialTop;
+
+    const handleMouseDown = (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+
+      const computed = window.getComputedStyle(element);
+      initialLeft = parseInt(computed.left) || 0;
+      initialTop = parseInt(computed.top) || 0;
+
+      // Ensure element is positioned
+      if (computed.position === 'static') {
+        element.style.position = 'relative';
+      }
+
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+
+      e.preventDefault();
+    };
+
+    const handleMouseMove = (e) => {
+      if (!isDragging) return;
+
+      const deltaX = e.clientX - startX;
+      const deltaY = e.clientY - startY;
+
+      const newLeft = initialLeft + deltaX;
+      const newTop = initialTop + deltaY;
+
+      this.setPosition(element, newLeft, newTop);
+
+      if (onMove) {
+        onMove({ left: newLeft, top: newTop });
+      }
+    };
+
+    const handleMouseUp = () => {
+      isDragging = false;
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+
+      if (onEnd) {
+        const computed = window.getComputedStyle(element);
+        onEnd({
+          left: parseInt(computed.left) || 0,
+          top: parseInt(computed.top) || 0
+        });
+      }
+    };
+
+    return {
+      start: handleMouseDown,
+      destroy: () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      }
+    };
+  }
+
+  // Helper methods
+  getCurrentTransform(element) {
+    const transform = element.style.transform || '';
+    const scale = transform.match(/scale\(([\d.]+)\)/);
+    const translateX = transform.match(/translateX\(([-\d.]+)px\)/);
+    const translateY = transform.match(/translateY\(([-\d.]+)px\)/);
+    const rotate = transform.match(/rotate\(([-\d.]+)deg\)/);
+
+    return {
+      scale: scale ? parseFloat(scale[1]) : 1,
+      translateX: translateX ? parseFloat(translateX[1]) : 0,
+      translateY: translateY ? parseFloat(translateY[1]) : 0,
+      rotate: rotate ? parseFloat(rotate[1]) : 0
+    };
+  }
+
+  buildTransformString(transform) {
+    const parts = [];
+
+    if (transform.scale !== 1) {
+      parts.push(`scale(${transform.scale})`);
+    }
+    if (transform.translateX !== 0) {
+      parts.push(`translateX(${transform.translateX}px)`);
+    }
+    if (transform.translateY !== 0) {
+      parts.push(`translateY(${transform.translateY}px)`);
+    }
+    if (transform.rotate !== 0) {
+      parts.push(`rotate(${transform.rotate}deg)`);
+    }
+
+    return parts.join(' ');
+  }
+
+  saveOriginalStyle(element, properties) {
+    const elementId = this.getElementId(element);
+
+    if (!this.originalStyles.has(elementId)) {
+      this.originalStyles.set(elementId, {});
+    }
+
+    const original = this.originalStyles.get(elementId);
+    const propsArray = Array.isArray(properties) ? properties : [properties];
+
+    propsArray.forEach(prop => {
+      if (!(prop in original)) {
+        original[prop] = element.style[prop] || '';
+      }
+    });
+  }
+
+  getOriginalStyle(element, property) {
+    const elementId = this.getElementId(element);
+    const original = this.originalStyles.get(elementId);
+    return original ? original[property] : null;
+  }
+
+  trackModification(element, type, value) {
+    const elementId = this.getElementId(element);
+    const path = DOMUtils.getElementPath(element);
+
+    if (!this.modifications.has(elementId)) {
+      this.modifications.set(elementId, {
+        element,
+        path,
+        changes: {}
+      });
+    }
+
+    const mod = this.modifications.get(elementId);
+    mod.changes[type] = value;
+
+    // Save to storage if enabled
+    DOMStorage.saveModification(path, mod.changes);
+  }
+
+  getElementId(element) {
+    if (!element._dominatorId) {
+      element._dominatorId = DOMUtils.generateId();
+    }
+    return element._dominatorId;
+  }
+
+  // Restore element to original state
+  restore(element) {
+    const elementId = this.getElementId(element);
+    const original = this.originalStyles.get(elementId);
+
+    if (original) {
+      Object.entries(original).forEach(([property, value]) => {
+        element.style[property] = value;
+      });
+
+      this.originalStyles.delete(elementId);
+      this.modifications.delete(elementId);
     }
   }
 
-  // Emit update event
-  function emitUpdateEvent(element) {
-    document.dispatchEvent(new CustomEvent('dominator:elementUpdated', {
-      detail: { element }
-    }));
+  // Restore all elements
+  restoreAll() {
+    this.modifications.forEach((mod, elementId) => {
+      this.restore(mod.element);
+    });
   }
+}
 
-  // Get modification history
-  function getHistory() {
-    return [...modifications];
-  }
-
-  return {
-    init,
-    toggleCSS,
-    resize,
-    move,
-    setOpacity,
-    setBackgroundColor,
-    setTextColor,
-    reset,
-    getHistory
-  };
-})();
+// Export the class instead of the IIFE return value
+window.ElementManipulator = ElementManipulator;

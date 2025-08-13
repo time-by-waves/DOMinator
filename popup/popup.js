@@ -4,46 +4,52 @@
  */
 
 // Get UI elements
-const toggleSwitch = document.getElementById('toggle-extension');
-const borderColorPicker = document.getElementById('border-color');
+const toggleBtn = document.getElementById('toggle-btn');
+
+let isEnabled = false;
 
 // Initialize popup
 async function init() {
-  // Get current state
-  const response = await browser.runtime.sendMessage({ action: 'getState' });
-  toggleSwitch.checked = response.enabled;
-
-  // Get preferences
-  const prefs = await browser.storage.local.get(['borderColor']);
-  if (prefs.borderColor) {
-    borderColorPicker.value = prefs.borderColor;
+  try {
+    // Get current state from background script
+    const response = await chrome.runtime.sendMessage({ action: 'getState' });
+    isEnabled = response.enabled;
+    updateButton();
+  } catch (error) {
+    console.error('Failed to get extension state:', error);
   }
 }
 
-// Handle toggle switch
-toggleSwitch.addEventListener('change', async (e) => {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-
-  // Send toggle message to content script
-  try {
-    await browser.tabs.sendMessage(tab.id, {
-      action: 'toggle',
-      enabled: e.target.checked
-    });
-  } catch (error) {
-    // Content script not loaded, trigger browser action
-    browser.runtime.sendMessage({ action: 'toggleViaPopup', tabId: tab.id });
+// Update button text and state
+function updateButton() {
+  if (toggleBtn) {
+    toggleBtn.textContent = isEnabled ? 'Disable' : 'Enable';
+    toggleBtn.className = isEnabled ? 'toggle-btn active' : 'toggle-btn';
   }
-});
+}
 
-// Handle border color change
-borderColorPicker.addEventListener('change', (e) => {
-  browser.runtime.sendMessage({
-    action: 'savePreference',
-    key: 'borderColor',
-    value: e.target.value
+// Handle toggle button click
+if (toggleBtn) {
+  toggleBtn.addEventListener('click', async () => {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+      // Send toggle message to content script
+      const response = await chrome.tabs.sendMessage(tab.id, {
+        action: 'toggle'
+      });
+
+      if (response && response.success !== undefined) {
+        isEnabled = response.active;
+        updateButton();
+      }
+    } catch (error) {
+      console.error('Failed to toggle extension:', error);
+      // If content script not loaded, trigger via background script
+      chrome.action.onClicked.dispatch({ id: tab.id });
+    }
   });
-});
+}
 
-// Initialize when DOM is ready
+// Initialize when popup opens
 document.addEventListener('DOMContentLoaded', init);

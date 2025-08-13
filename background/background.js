@@ -47,7 +47,7 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
   switch (request.action) {
     case 'getState':
       sendResponse({ enabled });
-      return; 
+      return;
     case 'toggle':
       enabled = !enabled;
       saveState();

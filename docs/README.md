@@ -1,3 +1,5 @@
+> **Historical, August 2025.** This file was written for this branch when it was active, and it describes more than the code does (for example Firefox support, a polyfill and modules that do not exist). The branch is now frozen as a "before" example. See the [README](../README.md) for what is actually here, and `main` for the live project.
+
 # DOMinator - Advanced DOM Manipulation Extension
 
 DOMinator is a powerful browser extension that provides comprehensive DOM manipulation capabilities. It allows users to modify any webpage in real-time through an intuitive interface, offering everything from basic style adjustments to complete page deconstruction.

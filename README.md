@@ -58,7 +58,7 @@ Each of these happened here.
 `main` is built on top of this commit, so all of the Phase 2 code is in
 `main`'s history and in its shared core (`src/content/modules/`). The merge
 had to restore the Phase 1 start-up calls and list every module in the
-manifest. The Phase 2 bugs are tracked as issues on `main`.
+manifest. Bugs in the Phase 2 code are tracked as issues on `main`, not here.
 
 See
 [`docs/branching-strategy.md` on main](https://github.com/time-by-waves/DOMinator/blob/main/docs/branching-strategy.md)

@@ -1,3 +1,5 @@
+> **Historical, June 2025.** Written before the project split into a Chrome branch and this Firefox branch. This branch is now frozen as a "before" example. See the [README](README.md) for what is here, and `main` for the live project.
+
 # DOMinator Phase 1 - High-Level Architecture
 
 ## Overview

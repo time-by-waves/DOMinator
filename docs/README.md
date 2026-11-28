@@ -1,3 +1,5 @@
+> **Historical, June 2025.** Written before the project split into a Chrome branch and this Firefox branch. This branch is now frozen as a "before" example. See the [README](../README.md) for what is here, and `main` for the live project.
+
 # Firefox DOM Manipulation Extension Prompts
 
 This repository contains prompts for creating a Firefox browser extension focused on DOM manipulation and element control. The prompts are designed for use with Anthropic's Claude AI models.

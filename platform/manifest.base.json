@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DOMinator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visual DOM manipulation toolkit - modify any webpage element without coding knowledge",
   "author": "Time by Waves",
   "homepage_url": "https://github.com/time-by-waves/DOMinator",
@@ -19,12 +19,6 @@
   "host_permissions": [
     "<all_urls>"
   ],
-  "background": {
-    "scripts": [
-      "background/background.js"
-    ],
-    "type": "module"
-  },
   "action": {
     "default_title": "DOMinator - Click to toggle",
     "default_popup": "popup/popup.html",
@@ -39,11 +33,21 @@
         "<all_urls>"
       ],
       "js": [
+        "vendor/browser-polyfill.js",
         "content/modules/utils.js",
         "content/modules/storage.js",
         "content/modules/selector.js",
         "content/modules/manipulator.js",
         "content/modules/ui-manager.js",
+        "content/modules/history.js",
+        "content/modules/focus.js",
+        "content/modules/duplication.js",
+        "content/modules/handles.js",
+        "content/modules/tutorial.js",
+        "content/modules/class-stripper.js",
+        "content/modules/domination-mode.js",
+        "content/modules/layout-analyzer.js",
+        "content/modules/content-extractor.js",
         "content/main.js"
       ],
       "css": [
@@ -93,11 +97,5 @@
         "<all_urls>"
       ]
     }
-  ],
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "dominator@timebyWaves.com",
-      "strict_min_version": "109.0"
-    }
-  }
+  ]
 }

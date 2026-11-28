@@ -1,17 +1,19 @@
 # Firefox DOM Manipulation Extension Prompts
 
+> **Historical.** These are the June 2025 prompts DOMinator was first generated from. They target Firefox only and predate the shared Chromium and Firefox build on `main`. Kept for reference; see the [root README](../../README.md) for the current project.
+
 This repository contains prompts for creating a Firefox browser extension focused on DOM manipulation and element control. The prompts are designed for use with Anthropic's Claude AI models.
 
 ## Available Prompts
 
 This repository contains two versions of the prompt:
 
-1. **[Optimized Prompt](./docs/prompts/firefox-extension-prompt.md)** (~760 tokens)
+1. **[Optimized Prompt](./firefox-extension-prompt.md)** (~760 tokens)
    - Streamlined for regular use
    - Maintains all core requirements in a concise format
    - Ideal for iterative development and most interactions
 
-2. **[Full Detailed Prompt](./docs/prompts/firefox-extension-prompt-full.md)** (~1800 tokens)
+2. **[Full Detailed Prompt](./firefox-extension-prompt-full.md)** (~1800 tokens)
    - Comprehensive with detailed explanations
    - Includes examples and additional context
    - Best for initial exploration or when detailed guidance is needed

@@ -22,10 +22,20 @@
       // Load preferences
       DOMinator.preferences = await DOMinator.modules.storage.getPreferences();
 
-      // Initialize each module
+      // Initialize Phase 1 modules
       DOMinator.modules.selector.init(DOMinator);
       DOMinator.modules.manipulator.init(DOMinator);
       DOMinator.modules.uiManager.init(DOMinator);
+
+      // Initialize Phase 2 modules
+      DOMinator.modules.history.init(DOMinator);
+      DOMinator.modules.focusMode.init(DOMinator);
+      DOMinator.modules.duplication.init(DOMinator);
+      DOMinator.modules.handles.init(DOMinator);
+      DOMinator.modules.tutorial.init(DOMinator);
+
+      // Setup duplication keyboard shortcuts
+      DOMinator.modules.duplication.setupKeyboardShortcuts();
 
       // Set up event listeners
       setupEventListeners();
@@ -117,7 +127,19 @@
     storage: window.DominatorStorage,
     selector: window.DominatorSelector,
     manipulator: window.DominatorManipulator,
-    uiManager: window.DominatorUIManager
+    uiManager: window.DominatorUIManager,
+    history: window.DominatorHistory,
+    focusMode: window.DominatorFocusMode,
+    duplication: window.DominatorDuplication,
+    handles: window.DominatorHandles,
+    tutorial: window.DominatorTutorial,
+
+    // Brought over from feature/phase1. These are classes, so the shared
+    // core creates one instance of each. None has a toolbar button yet.
+    classStripper: new window.ClassStripper(),
+    dominationMode: new window.DominationMode(),
+    layoutAnalyzer: new window.LayoutAnalyzer(),
+    contentExtractor: new window.ContentExtractor()
   };
 
   // Initialize when DOM is ready

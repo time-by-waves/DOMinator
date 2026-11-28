@@ -42,32 +42,44 @@ window.DominatorManipulator = (() => {
     emitUpdateEvent(element);
   }
 
-  // Resize element
-  function resize(element, { width, height }) {
+// Resize element
+  function resize(element, dimensions) {
     if (!element) return;
 
-    // Save original styles if not already saved
-    saveOriginalStyles(element);
+    const oldTransform = {
+      width: element.style.width,
+      height: element.style.height,
+      display: element.style.display,
+      position: element.style.position
+    };
 
-    // Apply new size
-    if (width !== undefined) {
-      element.style.width = `${width}px`;
+    const newTransform = { ...oldTransform };
+
+    if (dimensions.width !== undefined) {
+      newTransform.width = dimensions.width;
     }
-    if (height !== undefined) {
-      element.style.height = `${height}px`;
+    if (dimensions.height !== undefined) {
+      newTransform.height = dimensions.height;
     }
 
     // Ensure element is block-level if needed
     const display = window.getComputedStyle(element).display;
     if (display === 'inline') {
-      element.style.display = 'inline-block';
+      newTransform.display = 'inline-block';
     }
 
-    // Record modification
-    recordModification('resize', element, { width, height });
+    // Create and execute command
+    const command = new DominatorHistory.TransformCommand(
+      element,
+      newTransform,
+      'Resize element'
+    );
+
+    dominator.modules.history.execute(command);
     emitUpdateEvent(element);
   }
 
+  // Similar updates for move, setOpacity, setBackgroundColor, setTextColor
   // Move element
   function move(element, { x, y }) {
     if (!element) return;

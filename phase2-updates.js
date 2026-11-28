@@ -1,4 +1,10 @@
 /**
+ * HISTORICAL NOTES, June 2025. Not loaded by the extension.
+ * Paste-in instructions for wiring Phase 2 into the Phase 1 files. Only some
+ * were applied (see README.md). This branch is frozen; main is the live project.
+ */
+
+/**
  * Phase 2 Updates for Existing Modules
  */
 

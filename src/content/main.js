@@ -22,6 +22,11 @@
       // Load preferences
       DOMinator.preferences = await DOMinator.modules.storage.getPreferences();
 
+      // Initialize Phase 1 modules
+      DOMinator.modules.selector.init(DOMinator);
+      DOMinator.modules.manipulator.init(DOMinator);
+      DOMinator.modules.uiManager.init(DOMinator);
+
       // Initialize Phase 2 modules
       DOMinator.modules.history.init(DOMinator);
       DOMinator.modules.focusMode.init(DOMinator);
@@ -127,8 +132,16 @@
     focusMode: window.DominatorFocusMode,
     duplication: window.DominatorDuplication,
     handles: window.DominatorHandles,
-    tutorial: window.DominatorTutorial
+    tutorial: window.DominatorTutorial,
+
+    // Brought over from feature/phase1. These are classes, so the shared
+    // core creates one instance of each. None has a toolbar button yet.
+    classStripper: new window.ClassStripper(),
+    dominationMode: new window.DominationMode(),
+    layoutAnalyzer: new window.LayoutAnalyzer(),
+    contentExtractor: new window.ContentExtractor()
   };
+
   // Initialize when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeModules);

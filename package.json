@@ -1,0 +1,23 @@
+{
+  "name": "dominator",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Visual DOM manipulation browser extension. One shared core, built for Chromium and Firefox.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chromium": "node scripts/build.mjs chromium",
+    "build:firefox": "node scripts/build.mjs firefox",
+    "lint": "npm run build:firefox && web-ext lint --source-dir dist/firefox",
+    "start:chromium": "npm run build:chromium && web-ext run --target chromium --source-dir dist/chromium",
+    "start:firefox": "npm run build:firefox && web-ext run --target firefox-desktop --source-dir dist/firefox"
+  },
+  "devDependencies": {
+    "web-ext": "^10.8.0",
+    "webextension-polyfill": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

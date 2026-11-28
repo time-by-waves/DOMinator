@@ -1,3 +1,5 @@
+> **Historical, August 2025.** This file was written for this branch when it was active, and it describes more than the code does (for example Firefox support, a polyfill and modules that do not exist). The branch is now frozen as a "before" example. See the [README](README.md) for what is actually here, and `main` for the live project.
+
 # DOMinator - Advanced DOM Manipulation Extension
 
 ## Overview
